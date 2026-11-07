@@ -3,7 +3,7 @@
 // a lower pane (dividends / deposits / drawdown), trade and event markers, log scale,
 // compare with benchmarks or any tracked ticker, summary of the visible range, PNG / CSV.
 import { computePortfolio, addDays, benchmarkSeries, Series } from './engine.js';
-import { buildMasterData, toLW, splitAdjusted, snapToTimes, monthlyBars, timeToISO, firstOnOrAfter } from './masterdata.js';
+import { buildMasterData, toLW, splitAdjusted, snapToTimes, monthlyBars, timeToISO, firstOnOrAfter, monthlyChanges, stackSeries } from './masterdata.js';
 import { loadHistories } from './data.js';
 import { t as tr, locale } from './i18n.js';
 import { $, $$, esc, money, num, pct, cls, fmtDate, cssVar, PALETTE, download, toast } from './ui.js';
@@ -13,7 +13,8 @@ const RANGES = [['1M', 30], ['3M', 91], ['6M', 182], ['YTD', 'ytd'], ['1Y', 365]
 const COMPARE_COLORS = ['#f59e0b', '#ec4899', '#06b6d4', '#84cc16', '#a855f7', '#f97316', '#14b8a6', '#6366f1'];
 const VALUE_SERIES = [['value', 'Value'], ['invested', 'Net invested'], ['profit', 'Profit'], ['ret', 'Return %']];
 const MARKERS = [['trades', 'Buys & sells'], ['divs', 'Dividends'], ['events', 'Earnings & ex-dividend']];
-const PANES = [['none', 'No lower pane'], ['dividends', 'Dividends (monthly)'], ['flows', 'Net deposits (monthly)'], ['drawdown', 'Drawdown']];
+const PANES = [['none', 'No lower pane'], ['profit', 'Profit (monthly)'], ['dividends', 'Dividends (monthly)'], ['flows', 'Net deposits (monthly)'], ['drawdown', 'Drawdown']];
+const MIX_COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4', '#ec4899', '#84cc16', '#64748b'];
 
 const DEFAULTS = {
   range: '1Y', mode: 'value', log: false, lower: 'dividends',
@@ -64,7 +65,7 @@ export async function masterChart(el, ctx, events = []) {
     <div class="tv-toolbar">
       <div class="seg" id="mRange">${RANGES.map(([l]) => `<button data-r="${l}">${l}</button>`).join('')}</div>
       <span class="tv-sep"></span>
-      <div class="seg" id="mMode"><button data-m="value" title="Portfolio value in ${base}">${esc(base)}</button><button data-m="pct" title="Compare returns in % from the start of the visible range">%</button></div>
+      <div class="seg" id="mMode"><button data-m="value" title="Portfolio value in ${base}">${esc(base)}</button><button data-m="pct" title="Compare returns in % from the start of the visible range">%</button><button data-m="mix" title="Value of each holding, stacked">${tr('Mix')}</button></div>
       <details class="dropdown" id="mSeries"><summary class="btn sm-btn">Series ▾</summary><div class="dd-body" id="mSeriesBody"></div></details>
       <details class="dropdown" id="mCompare"><summary class="btn sm-btn">Compare ▾</summary><div class="dd-body wide" id="mCompareBody"></div></details>
       <select id="mLower" class="sm" title="Lower pane">${PANES.map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select>
@@ -152,8 +153,35 @@ export async function masterChart(el, ctx, events = []) {
     if (fmt === 'money') series.applyOptions({ priceFormat: { type: 'custom', minMove: 0.01, formatter: axisFmt } });
     if (fmt === 'pct') series.applyOptions({ priceFormat: { type: 'custom', minMove: 0.01, formatter: (p) => `${num(p, Math.abs(p) >= 100 ? 0 : 1)}%` } });
     series.setData(data);
-    lines.push({ key, name, color, series, data, fmt, times: data.map((p) => p.time) });
+    const shown = opts.legendData || data; // stacked areas plot cumulative tops but list their own values
+    lines.push({ key, name, color, series, data: shown, fmt, times: shown.map((p) => p.time) });
     return series;
+  }
+
+  // per-holding daily values (memoised per asset selection)
+  const mixMemo = new Map();
+  function mixSeries(r, txs) {
+    const key = st.assets.join(',') || '*';
+    if (mixMemo.has(key)) return mixMemo.get(key);
+    const s = r.series;
+    const groups = new Map();
+    for (const t of txs) if (t.ticker) (groups.get(t.ticker) || groups.set(t.ticker, []).get(t.ticker)).push(t);
+    const per = [];
+    for (const [ticker, list] of groups) {
+      const rr = computePortfolio(list, ctx.market, { base, autoDividends: false, today });
+      const m = new Map(rr.series.dates.map((d, i) => [d, rr.series.value[i]]));
+      per.push({ name: ticker, values: s.dates.map((d) => m.get(d) ?? 0), last: rr.totals.value });
+    }
+    per.sort((a, b) => b.last - a.last);
+    const top = per.slice(0, 8), rest = per.slice(8);
+    const out = top.map((x, i) => ({ ...x, color: MIX_COLORS[i % MIX_COLORS.length] }));
+    if (rest.length) out.push({ name: tr('Other'), color: '#94a3b8', values: s.dates.map((_, i) => rest.reduce((a, x) => a + x.values[i], 0)) });
+    // whatever the positions do not explain is cash (in cash-tracking portfolios)
+    const cash = s.dates.map((_, i) => Math.max(0, s.value[i] - out.reduce((a, x) => a + x.values[i], 0)));
+    if (cash.some((v) => v > 1)) out.push({ name: tr('Cash'), color: '#cbd5e1', values: cash });
+    out.reverse(); // stack bottom-up: cash/other at the bottom, largest holding on top
+    mixMemo.set(key, out);
+    return out;
   }
 
   async function draw({ keepRange = false } = {}) {
@@ -168,13 +196,24 @@ export async function masterChart(el, ctx, events = []) {
     if (!s.dates.length) { $('#mLegend', el).innerHTML = '<span class="muted">No data for this selection.</span>'; return; }
     const keep = (i) => s.flow[i] !== 0;
     const pctMode = st.mode === 'pct';
+    const mixMode = st.mode === 'mix';
 
-    chart.priceScale('right').applyOptions({ mode: pctMode ? LW.PriceScaleMode.Percentage : st.log ? LW.PriceScaleMode.Logarithmic : LW.PriceScaleMode.Normal });
-    chart.priceScale('left').applyOptions({ visible: !pctMode && st.on.ret });
+    chart.priceScale('right').applyOptions({ mode: pctMode ? LW.PriceScaleMode.Percentage : st.log && !mixMode ? LW.PriceScaleMode.Logarithmic : LW.PriceScaleMode.Normal });
+    chart.priceScale('left').applyOptions({ visible: !pctMode && !mixMode && st.on.ret });
 
     const accent = cssVar('--accent');
     let main;
-    if (!pctMode) {
+    if (mixMode) {
+      // stacked value per holding (top 8 + other + cash), like Scrab's composition chart
+      const per = mixSeries(r, txs);
+      const tops = stackSeries(per.map((x) => x.values));
+      for (let k = per.length - 1; k >= 0; k--) {
+        const color = per[k].color;
+        const sr = addLine(`mix:${per[k].name}`, per[k].name, color, toLW(s.dates, tops[k], { keep }),
+          { kind: 'area', series: { lineWidth: 1, topColor: color + 'cc', bottomColor: color + 'cc', lineColor: color, lastValueVisible: false }, legendData: toLW(s.dates, per[k].values, { keep }) });
+        if (k === per.length - 1) main = sr;
+      }
+    } else if (!pctMode) {
       if (st.on.value) main = addLine('value', tr('Value'), accent, toLW(s.dates, s.value, { keep }), { kind: 'area' });
       if (st.on.invested) {
         const sr = addLine('invested', tr('Net invested'), cssVar('--muted'), toLW(s.dates, s.invested, { keep }), { series: { lineWidth: 1, lineStyle: LW.LineStyle.Dashed, lineType: LW.LineType.WithSteps } });
@@ -200,6 +239,8 @@ export async function masterChart(el, ctx, events = []) {
     if (st.lower !== 'none') {
       // a real second pane with its own price axis, like a TradingView indicator pane
       const sub = { pane: 1, series: { lastValueVisible: false } };
+      if (st.lower === 'profit') addLine('lower', tr('Profit (monthly)'), '#10b981',
+        monthlyChanges(s.dates, s.value.map((v, i) => v - s.invested[i]), times).map((p) => ({ ...p, color: p.value >= 0 ? 'rgba(16,185,129,0.75)' : 'rgba(239,68,68,0.75)' })), { kind: 'hist', ...sub });
       if (st.lower === 'dividends') addLine('lower', tr('Dividends (monthly)'), '#0d9488', monthlyBars(times, r.dividends, (d) => d.netBase).map((p) => ({ ...p, color: 'rgba(13,148,136,0.75)' })), { kind: 'hist', ...sub });
       if (st.lower === 'flows') addLine('lower', filtered ? tr('Bought − sold (monthly)') : tr('Net deposits (monthly)'), '#64748b',
         monthlyBars(times, s.dates.map((d, i) => ({ date: d, v: s.flow[i] })).filter((x) => x.v), (x) => x.v).map((p) => ({ ...p, color: p.value >= 0 ? 'rgba(100,116,139,0.65)' : 'rgba(249,115,22,0.75)' })), { kind: 'hist', ...sub });
@@ -305,7 +346,7 @@ export async function masterChart(el, ctx, events = []) {
     $('#mLog', el).classList.toggle('on', st.log);
     $('#mLog', el).disabled = st.mode === 'pct';
     $('#mLower', el).value = st.lower;
-    $('#mSeriesBody', el).innerHTML = `${st.mode === 'pct' ? '<p class="muted small">In % mode the portfolio line is its time-weighted return; add lines under Compare.</p>'
+    $('#mSeriesBody', el).innerHTML = `${st.mode === 'mix' ? '<p class="muted small">Each holding\'s value, stacked; the top edge is the whole portfolio.</p>' : st.mode === 'pct' ? '<p class="muted small">In % mode the portfolio line is its time-weighted return; add lines under Compare.</p>'
       : VALUE_SERIES.map(([k, l]) => `<label class="check small"><input type="checkbox" data-on="${k}" ${st.on[k] ? 'checked' : ''} ${k === 'profit' && st.log ? 'disabled' : ''}> ${tr(l)}</label>`).join('')}
       <div class="dd-sep"></div>${MARKERS.map(([k, l]) => `<label class="check small"><input type="checkbox" data-on="${k}" ${st.on[k] ? 'checked' : ''}> ${tr(l)}</label>`).join('')}`;
     const opt = (t) => `<label class="check small"><input type="checkbox" data-cmp="${esc(t)}" ${st.compare.includes(t) ? 'checked' : ''}> ${esc(nameOf(t))}</label>`;

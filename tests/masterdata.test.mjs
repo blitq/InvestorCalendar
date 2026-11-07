@@ -98,3 +98,11 @@ test('TradingView helpers: weekends, splits, snapping, monthly bars, time conver
   assert.equal(timeToISO(Date.UTC(2024, 2, 5) / 1000), '2024-03-05');
   assert.equal(firstOnOrAfter(times, '2024-12-01'), -1);
 });
+
+test('monthlyChanges and stackSeries', async () => {
+  const { monthlyChanges, stackSeries } = await import('../docs/js/masterdata.js');
+  const dates = ['2024-01-30', '2024-01-31', '2024-02-28', '2024-02-29', '2024-03-01'];
+  const profit = [0, 10, 15, 5, 8];
+  assert.deepEqual(monthlyChanges(dates, profit, dates), [{ time: '2024-01-31', value: 10 }, { time: '2024-02-29', value: -5 }, { time: '2024-03-01', value: 3 }]);
+  assert.deepEqual(stackSeries([[1, 2], [3, null], [1, 1]]), [[1, 2], [4, 2], [5, 3]]);
+});

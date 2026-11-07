@@ -226,3 +226,38 @@ export function timeToISO(t) {
   if (typeof t === 'number') return new Date(t * 1000).toISOString().slice(0, 10);
   return `${t.year}-${String(t.month).padStart(2, '0')}-${String(t.day).padStart(2, '0')}`;
 }
+
+/**
+ * Month-over-month change of a daily series (e.g. profit = value − invested), placed on the last
+ * chart time of each month. The first month counts from its first value.
+ */
+export function monthlyChanges(dates, values, times) {
+  const lastOfMonth = new Map();
+  for (const t of times) lastOfMonth.set(t.slice(0, 7), t);
+  const monthEnd = new Map();
+  let first = null;
+  for (let i = 0; i < dates.length; i++) {
+    if (values[i] === null || values[i] === undefined) continue;
+    if (first === null) first = values[i];
+    monthEnd.set(dates[i].slice(0, 7), values[i]);
+  }
+  const out = [];
+  let prev = first;
+  for (const [m, v] of [...monthEnd.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
+    const t = lastOfMonth.get(m);
+    if (t) out.push({ time: t, value: v - prev });
+    prev = v;
+  }
+  return out;
+}
+
+/** Stack series bottom-up: returns cumulative tops in the same order (for stacked areas). */
+export function stackSeries(list) {
+  const out = [];
+  let acc = null;
+  for (const vals of list) {
+    acc = vals.map((v, i) => (acc ? acc[i] : 0) + (v || 0));
+    out.push(acc);
+  }
+  return out;
+}

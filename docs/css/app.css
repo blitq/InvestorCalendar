@@ -308,3 +308,4 @@ tr.current td { background: var(--accent-soft); }
 .tv-ohlc { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 0.78rem; color: var(--muted); }
 .tv-ohlc b { color: var(--text); font-variant-numeric: tabular-nums; }
 #wlT tbody tr { cursor: pointer; }
+#mLower { max-width: 170px; }
