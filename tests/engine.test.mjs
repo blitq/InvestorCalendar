@@ -361,3 +361,10 @@ test('MERGER moves lots to the new ticker at a ratio; SPINOFF splits the cost', 
   // contribution keeps parent and child together
   assert.equal(contributions([buy, { portfolioId: 'p', date: '2024-02-01', type: 'SPINOFF', ticker: 'OLD', toTicker: 'SPIN', ratio: 0.5, costPct: 20, currency: 'USD' }], market, { base: 'USD', today: '2024-03-01' })[0].ticker, 'OLD + SPIN');
 });
+
+test('benchmarkSeries is continuous across a benchmark split', () => {
+  const market = new Market({ histories: { B: { currency: 'PLN', dates: ['2024-01-01', '2024-01-02', '2024-01-03'], close: [100, 25, 25], splits: [['2024-01-02', 4]] } } });
+  const b = benchmarkSeries({ dates: ['2024-01-01', '2024-01-02', '2024-01-03'], flow: [100, 0, 0] }, market, 'B', 'PLN');
+  assert.deepEqual(b.index, [1, 1, 1]);
+  assert.deepEqual(b.simulated, [100, 100, 100]);
+});

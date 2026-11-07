@@ -81,3 +81,20 @@ test('bars aggregate per month for daily view; markers land in their period', ()
   assert.equal(items.length, 1);
   assert.equal(d.markers.sells.size, 1);
 });
+
+test('TradingView helpers: weekends, splits, snapping, monthly bars, time conversion', async () => {
+  const { toLW, splitAdjusted, snapToTimes, monthlyBars, timeToISO, firstOnOrAfter } = await import('../docs/js/masterdata.js');
+  const dates = ['2024-01-05', '2024-01-06', '2024-01-07', '2024-01-08']; // Fri, Sat, Sun, Mon
+  assert.deepEqual(toLW(dates, [1, 2, null, 4]).map((p) => p.time), ['2024-01-05', '2024-01-08']);
+  assert.deepEqual(toLW(dates, [1, 2, 3, 4], { keep: (i) => i === 1 }).map((p) => p.time), ['2024-01-05', '2024-01-06', '2024-01-08']);
+  assert.deepEqual(splitAdjusted(['2020-08-28', '2020-08-31'], [500, 129], [['2020-08-31', 4]]), [125, 129]);
+  const times = ['2024-01-05', '2024-01-08', '2024-01-31', '2024-02-01'];
+  const snap = snapToTimes(times, [{ date: '2024-01-06', x: 1 }, { date: '2024-01-07', x: 2 }, { date: '2024-03-01', x: 3 }]);
+  assert.deepEqual([...snap.keys()], ['2024-01-08']);
+  assert.equal(snap.get('2024-01-08').length, 2);
+  assert.deepEqual(monthlyBars(times, [{ date: '2024-01-10', v: 5 }, { date: '2024-01-20', v: 2 }, { date: '2024-02-03', v: 1 }], (i) => i.v),
+    [{ time: '2024-01-31', value: 7 }, { time: '2024-02-01', value: 1 }]);
+  assert.equal(timeToISO({ year: 2024, month: 3, day: 5 }), '2024-03-05');
+  assert.equal(timeToISO(Date.UTC(2024, 2, 5) / 1000), '2024-03-05');
+  assert.equal(firstOnOrAfter(times, '2024-12-01'), -1);
+});

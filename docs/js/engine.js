@@ -574,10 +574,14 @@ function upperIdx(dates, d) {
 export function benchmarkSeries(series, market, ticker, base) {
   const bccy = market.currency(ticker) || 'USD';
   const out = { ticker, index: [], simulated: [] };
+  const splits = market.splits(ticker);
+  // history is split-unadjusted: divide earlier prices by later splits so units stay comparable
+  const factor = (d) => splits.reduce((f, [sd, r]) => (d < sd && r ? f * r : f), 1);
   let units = 0, first = null;
   for (let i = 0; i < series.dates.length; i++) {
     const d = series.dates[i];
-    const px = market.price(ticker, d);
+    const raw = market.price(ticker, d);
+    const px = raw === null ? null : raw / factor(d);
     const rate = market.fxRate(bccy, base, d) ?? 1;
     const b = px !== null ? px * rate : null;
     if (b !== null && first === null) first = b;

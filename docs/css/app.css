@@ -276,3 +276,31 @@ tr.current td { background: var(--accent-soft); }
 .wz-n { flex: 0 0 28px; height: 28px; border-radius: 50%; background: var(--accent); color: #fff; display: grid; place-items: center; font-weight: 700; }
 .wz-pf { margin-bottom: 6px; max-width: 520px; }
 .tag.spinoff, .tag.merger { background: rgba(139,92,246,0.14); color: #7c3aed; }
+
+/* TradingView-style master chart */
+.tv { padding: 12px 14px; }
+.tv-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-bottom: 10px; border-bottom: 1px solid var(--border); margin-bottom: 8px; }
+.tv-sep { width: 1px; height: 20px; background: var(--border); margin: 0 2px; }
+.tv-btn { font-size: 0.78rem; border: 1px solid transparent; border-radius: 6px; padding: 4px 8px; }
+.tv-btn.on { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+.tv-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+.tv-box { position: relative; height: 480px; }
+.tv-legend { position: absolute; top: 6px; left: 8px; z-index: 3; pointer-events: none; font-size: 0.78rem; line-height: 1.5; background: color-mix(in srgb, var(--card) 82%, transparent); padding: 4px 8px; border-radius: 6px; max-width: min(380px, 70%); }
+.tv-date { font-weight: 600; color: var(--muted); }
+.tv-row { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.tv-row i { width: 10px; height: 3px; border-radius: 2px; display: inline-block; }
+.tv-row span { color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
+.tv-row b { margin-left: auto; padding-left: 8px; font-variant-numeric: tabular-nums; }
+.tv-ev { font-size: 0.74rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tv-ev.buy { color: var(--pos); } .tv-ev.sell { color: var(--neg); } .tv-ev.div { color: #0d9488; } .tv-ev.event { color: #3b82f6; }
+.dd-body.wide { min-width: 240px; }
+.dd-title { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); font-weight: 600; margin-top: 6px; }
+.dd-sep { border-top: 1px solid var(--border); margin: 4px 0; }
+.tv:fullscreen { overflow: auto; border-radius: 0; }
+.tv:fullscreen .tv-box { height: calc(100vh - 170px); }
+@media (max-width: 760px) { .tv-box { height: 360px; } .tv-legend { max-width: 85%; font-size: 0.72rem; } }
+@media (max-width: 760px) {
+  .tv-legend { background: color-mix(in srgb, var(--card) 92%, transparent); }
+  .tv-legend .tv-row:nth-child(n+5), .tv-legend .tv-ev:nth-child(n+7) { display: none; }
+  .tv-toolbar .tv-btn { padding: 4px 6px; }
+}

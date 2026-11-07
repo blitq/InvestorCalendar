@@ -156,3 +156,73 @@ export function buildMasterData(series, opts = {}) {
   };
   return out;
 }
+
+// ---------------------------------------------------------------- TradingView-style chart helpers
+
+const isWeekend = (d) => { const w = new Date(d + 'T00:00:00Z').getUTCDay(); return w === 0 || w === 6; };
+
+/**
+ * [{time, value}] for Lightweight Charts: skips null/NaN values and weekends (like a trading chart),
+ * but keeps a weekend day when `keep(i)` says it matters (e.g. a deposit happened that day).
+ */
+export function toLW(dates, values, { keep = () => false, map = (v) => v } = {}) {
+  const out = [];
+  for (let i = 0; i < dates.length; i++) {
+    const v = values[i];
+    if (v === null || v === undefined || Number.isNaN(v)) continue;
+    if (isWeekend(dates[i]) && !keep(i)) continue;
+    out.push({ time: dates[i], value: map(v, i) });
+  }
+  return out;
+}
+
+/** Closes adjusted for later splits (history files are split-unadjusted), for % comparisons. */
+export function splitAdjusted(dates, close, splits = []) {
+  if (!splits.length) return close.slice();
+  return close.map((c, i) => {
+    let f = 1;
+    for (const [sd, r] of splits) if (dates[i] < sd && r) f *= r;
+    return c === null || c === undefined ? c : c / f;
+  });
+}
+
+/** Index of the first time >= d in a sorted list of 'YYYY-MM-DD' (or -1 when past the end). */
+export function firstOnOrAfter(times, d) {
+  let lo = 0, hi = times.length;
+  while (lo < hi) { const m = (lo + hi) >> 1; if (times[m] < d) lo = m + 1; else hi = m; }
+  return lo < times.length ? lo : -1;
+}
+
+/** Group dated items onto chart times (weekend items move to the next trading day). */
+export function snapToTimes(times, items) {
+  const out = new Map();
+  for (const it of items) {
+    const k = firstOnOrAfter(times, it.date);
+    if (k < 0) continue;
+    const t = times[k];
+    if (!out.has(t)) out.set(t, []);
+    out.get(t).push(it);
+  }
+  return out;
+}
+
+/** Monthly totals placed on the last chart time of each month. */
+export function monthlyBars(times, items, valueOf) {
+  const lastOfMonth = new Map();
+  for (const t of times) lastOfMonth.set(t.slice(0, 7), t);
+  const sums = new Map();
+  for (const it of items) {
+    const t = lastOfMonth.get(it.date.slice(0, 7));
+    if (!t) continue;
+    sums.set(t, (sums.get(t) || 0) + valueOf(it));
+  }
+  return [...sums.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([time, value]) => ({ time, value }));
+}
+
+/** Lightweight Charts may hand back times as strings, BusinessDay objects or UTC seconds. */
+export function timeToISO(t) {
+  if (t === null || t === undefined) return null;
+  if (typeof t === 'string') return t;
+  if (typeof t === 'number') return new Date(t * 1000).toISOString().slice(0, 10);
+  return `${t.year}-${String(t.month).padStart(2, '0')}-${String(t.day).padStart(2, '0')}`;
+}

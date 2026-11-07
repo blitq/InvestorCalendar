@@ -172,6 +172,12 @@ const PL = {
   'Free and private: everything stays in this browser (you can turn on encrypted sync later). Three quick steps.': 'Za darmo i prywatnie: wszystko zostaje w tej przeglądarce (szyfrowaną synchronizację możesz włączyć później). Trzy szybkie kroki.',
   'New ticker': 'Nowy ticker', 'New shares per old share': 'Nowe akcje na jedną starą', 'Cost moved to the new company (%)': 'Koszt przeniesiony do nowej spółki (%)',
   'e.g. the merged or spun-off company': 'np. spółka po fuzji lub wydzielona', "from the company's announcement": 'z komunikatu spółki', 'SPINOFF': 'WYDZIELENIE', 'MERGER': 'FUZJA',
+  'Series ▾': 'Serie ▾', 'Compare ▾': 'Porównaj ▾', 'No lower pane': 'Bez dolnego panelu', 'Dividends (monthly)': 'Dywidendy (miesięcznie)', 'Net deposits (monthly)': 'Wpłaty netto (miesięcznie)',
+  'Bought − sold (monthly)': 'Kupno − sprzedaż (miesięcznie)', 'Portfolio (TWR)': 'Portfel (TWR)', 'same money': 'te same wpłaty', 'Earnings & ex-dividend': 'Wyniki i dni dywidendy',
+  'Logarithmic scale': 'Skala logarytmiczna', 'Fit all data (double-click the chart)': 'Pokaż wszystko (dwuklik na wykresie)', 'Download PNG': 'Pobierz PNG', 'Full screen': 'Pełny ekran', 'Lower pane': 'Dolny panel',
+  'Drag to pan · scroll or pinch to zoom · drag the price axis to stretch it · double-click to fit': 'Przeciągnij, aby przesunąć · kółko lub szczypanie, aby przybliżyć · przeciągnij oś cen, aby ją rozciągnąć · dwuklik dopasowuje',
+  '% change from the start of the visible range.': 'zmiana % od początku widocznego zakresu.', 'Value mode shows benchmarks as “same money invested”. Switch to % to compare any line.': 'W trybie wartości benchmarki pokazują „te same wpłaty”. Przełącz na %, aby porównać dowolną linię.',
+  'In % mode the portfolio line is its time-weighted return; add lines under Compare.': 'W trybie % linia portfela to stopa zwrotu ważona czasem; dodaj linie w „Porównaj”.', 'Assets': 'Aktywa', 'all': 'wszystkie', 'Pick at least one asset': 'Wybierz co najmniej jedno aktywo',
   // misc
   'Heads up:': 'Uwaga:', 'Nothing here yet.': 'Nic tu jeszcze nie ma.', 'No positions.': 'Brak pozycji.', 'BUY': 'KUPNO', 'SELL': 'SPRZEDAŻ',
   'Stocks/ETF': 'Akcje/ETF', 'Poland': 'Polska', 'United States': 'USA', 'Germany': 'Niemcy', 'Netherlands': 'Holandia', 'United Kingdom': 'Wielka Brytania', 'France': 'Francja',
