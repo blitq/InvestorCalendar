@@ -4,6 +4,7 @@ import { store } from '../store.js';
 import { t as tr } from '../i18n.js';
 import { BOND_TYPES, addMonths, bondTicker, seriesCode, schedule as bondSchedule, redemption as bondRedemption, valueOn as bondValueOn } from '../bonds.js';
 import { loadCpi } from '../data.js';
+import { stockChart } from '../stockchart.js';
 import { ASSET_KINDS, customTicker } from '../customassets.js';
 import { $, $$, esc, money, num, qty, pct, cls, fmtDate, kpi, toast, table, chart, cssVar, downsample } from '../ui.js';
 import { RANGES, emptyState, lineOpts, modal, rangeStart, segmented, short, warningsBlock } from './common.js';
@@ -95,8 +96,7 @@ export function holdingModal(h, ctx) {
       ['Rating', q.recommendation && `${q.recommendation.replace(/_/g, ' ')}${q.analysts ? ` · ${q.analysts} analysts` : ''}`], ['Employees', q.employees && num(q.employees, 0)],
     ].filter(([, v]) => v).map(([k, v]) => `<div><span class="muted">${k}</span><b>${esc(v)}</b></div>`).join('')}</div>
     ${q.summary ? `<details class="summary-box"><summary class="small muted">About ${esc(h.name)}</summary><p class="small">${esc(q.summary)}${q.summary.length >= 700 ? '…' : ''}</p>${q.website ? `<a class="small" href="${esc(q.website)}" target="_blank" rel="noopener">${esc(q.website.replace(/^https?:\/\//, ''))}</a>` : ''}</details>` : ''}
-    <div class="card-head"><h3>Price</h3><div class="seg" id="hRange"></div></div>
-    <div class="chart-box"><canvas id="hChart"></canvas></div>
+    <div id="stockChartHost" class="stock-chart"></div>
     <div id="divHist"></div>
     ${h.lots.length ? `<h3 class="mt">Open lots (FIFO)</h3><div id="lotsT"></div>` : ''}
     <h3 class="mt">Transactions</h3><div id="txT"></div>
@@ -124,27 +124,7 @@ export function holdingModal(h, ctx) {
         scales: { x: { grid: { display: false } }, y: { ticks: { callback: (v) => num(v, 2) } } } },
     });
   }
-  const s = market.prices[h.ticker] || new Series();
-  segmented($('#hRange', el), RANGES, '1Y', (rg) => {
-    const from = rangeStart(rg, txs.length ? txs[txs.length - 1].date : s.dates[0]);
-    const s0 = Math.max(0, s.dates.findIndex((d) => d >= from));
-    const idx = downsample(s.length - s0, 400).map((i) => i + s0);
-    const labels = idx.map((i) => s.dates[i]);
-    const marks = (type) => labels.map((d, k) => {
-      const next = labels[k + 1] || '9999';
-      const hit = txs.find((t) => t.type === type && t.date >= d && t.date < next);
-      return hit ? hit.price : null;
-    });
-    chart($('#hChart', el), {
-      type: 'line',
-      data: { labels, datasets: [
-        { label: h.ticker, data: idx.map((i) => s.values[i]), borderColor: cssVar('--accent'), pointRadius: 0, borderWidth: 1.8 },
-        { label: tr('Buy'), data: marks('BUY'), showLine: false, pointRadius: 5, pointBackgroundColor: cssVar('--pos'), borderColor: cssVar('--pos') },
-        { label: tr('Sell'), data: marks('SELL'), showLine: false, pointRadius: 5, pointBackgroundColor: cssVar('--neg'), borderColor: cssVar('--neg') },
-      ] },
-      options: lineOpts(h.currency),
-    });
-  });
+  stockChart($('#stockChartHost', el), { ticker: h.ticker, currency: h.currency, history: market.histories[h.ticker], trades: txs, avgPrice: h.qty > 0 ? h.avgPrice : null });
   if (h.lots.length) {
     table($('#lotsT', el), h.lots, [
       { key: 'date', label: tr('Bought'), render: (l) => fmtDate(l.date) },

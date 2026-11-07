@@ -178,6 +178,7 @@ const PL = {
   'Drag to pan · scroll or pinch to zoom · drag the price axis to stretch it · double-click to fit': 'Przeciągnij, aby przesunąć · kółko lub szczypanie, aby przybliżyć · przeciągnij oś cen, aby ją rozciągnąć · dwuklik dopasowuje',
   '% change from the start of the visible range.': 'zmiana % od początku widocznego zakresu.', 'Value mode shows benchmarks as “same money invested”. Switch to % to compare any line.': 'W trybie wartości benchmarki pokazują „te same wpłaty”. Przełącz na %, aby porównać dowolną linię.',
   'In % mode the portfolio line is its time-weighted return; add lines under Compare.': 'W trybie % linia portfela to stopa zwrotu ważona czasem; dodaj linie w „Porównaj”.', 'Assets': 'Aktywa', 'all': 'wszystkie', 'Pick at least one asset': 'Wybierz co najmniej jedno aktywo',
+  'Indicators': 'Wskaźniki', 'avg cost': 'śr. koszt', 'Candlesticks': 'Świece', 'Line': 'Linia', 'Fit': 'Dopasuj',
   // misc
   'Heads up:': 'Uwaga:', 'Nothing here yet.': 'Nic tu jeszcze nie ma.', 'No positions.': 'Brak pozycji.', 'BUY': 'KUPNO', 'SELL': 'SPRZEDAŻ',
   'Stocks/ETF': 'Akcje/ETF', 'Poland': 'Polska', 'United States': 'USA', 'Germany': 'Niemcy', 'Netherlands': 'Holandia', 'United Kingdom': 'Wielka Brytania', 'France': 'Francja',

@@ -4,6 +4,7 @@ Outputs (docs/data/):
   meta.json            generation time, ticker list, benchmark names, file index
   quotes.json          latest quote + fundamentals per ticker
   history/<sym>.json   daily closes (split-unadjusted), dividends, splits
+  ohlc/<sym>.json      daily open/high/low/close/volume (split-adjusted) for the stock chart
   fx.json              daily USD value of each currency
   nbp.json             NBP table A mid rates (PLN per unit) for PIT-38 tax maths
   cpi.json             monthly y/y inflation for Poland (treasury bond indexation)
@@ -67,8 +68,11 @@ def step_prices(tickers, benchmarks, start):
             if sym in benchmarks:
                 quote["benchmark_name"] = benchmarks[sym]
             quotes[sym] = quote
+            ohlc = hist.pop("_ohlc", None)
             write_json(os.path.join(DATA_DIR, fname), hist)
             files[sym] = fname
+            if ohlc and ohlc["dates"]:
+                write_json(os.path.join(DATA_DIR, "ohlc", f"{safe_filename(sym)}.json"), ohlc)
             print(f"{len(hist['dates'])} days, {quote['currency']}")
         except Exception as e:
             # Yahoo failed: try Stooq for prices, keep dividends/splits from yesterday's file

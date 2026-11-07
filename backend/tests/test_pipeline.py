@@ -128,3 +128,13 @@ def test_step_prices_falls_back_to_stooq(tmp_path, monkeypatch):
     assert files == {"PKO.WA": "history/PKO.WA.json"}
     assert h["close"] == [50.0, 51.0] and h["dividends"] == [["2024-07-01", 5.5]] and h["currency"] == "PLN"
     assert quotes["PKO.WA"]["price"] == 51.0 and quotes["PKO.WA"]["source"] == "stooq"
+
+
+def test_build_ohlc():
+    from prices import build_ohlc
+    idx = pd.to_datetime(["2024-01-02", "2024-01-03", "2024-01-03", "2024-01-04"])
+    df = pd.DataFrame({"Open": [10, 11, 11, 12], "High": [12, 13, 13, 14], "Low": [9, 10, 10, float("nan")],
+                       "Close": [11, 12, 12, float("nan")], "Volume": [100, 200, 200, 0]}, index=idx)
+    o = build_ohlc(df, divisor=100.0)
+    assert o["dates"] == ["2024-01-02", "2024-01-03"]
+    assert o["o"] == [0.1, 0.11] and o["c"] == [0.11, 0.12] and o["v"] == [100, 200]

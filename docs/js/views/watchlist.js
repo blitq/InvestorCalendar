@@ -3,8 +3,9 @@ import { addDays, todayISO, Series, dividendGrowth } from '../engine.js';
 import { loadEvents, loadHistories } from '../data.js';
 import { store } from '../store.js';
 import { t as tr } from '../i18n.js';
-import { $, $$, esc, money, num, pct, cls, fmtDate, toast, table } from '../ui.js';
-import { short } from './common.js';
+import { $, $$, esc, money, num, pct, cls, fmtDate, toast, table, kpi } from '../ui.js';
+import { short, modal } from './common.js';
+import { stockChart } from '../stockchart.js';
 import { settings } from './settings.js';
 
 
@@ -35,7 +36,7 @@ export async function watchlist(el, ctx) {
     <div id="wlT"></div></div>`;
   let filter = 'all';
   $('#wlFilter').addEventListener('click', (e) => { const b = e.target.closest('[data-f]'); if (!b) return; filter = b.dataset.f; $$('#wlFilter button').forEach((x) => x.classList.toggle('on', x === b)); draw(); });
-  const draw = () => { const host = $('#wlT'); const fresh = host.cloneNode(false); host.replaceWith(fresh); table(fresh, rows.filter((x) => filter === 'all' || (filter === 'held') === x.held), cols, { sortKey: 'ticker', sortDir: 1 }); };
+  const draw = () => { const host = $('#wlT'); const fresh = host.cloneNode(false); host.replaceWith(fresh); table(fresh, rows.filter((x) => filter === 'all' || (filter === 'held') === x.held), cols, { sortKey: 'ticker', sortDir: 1, onRowClick: (x) => tickerModal(x, hist[x.ticker], ctx) }); };
   const cols = [
     { key: 'ticker', label: tr('Ticker'), render: (x) => `<b>${esc(x.ticker)}</b>${x.held ? ' <span class="tag">held</span>' : ''}${x.noData ? ' <span class="tag warn">no data</span>' : ''}<div class="muted small">${esc(short(x.name, 28))}</div>` },
     { key: 'price', label: tr('Price'), cls: 'num', render: (x) => money(x.price, x.currency) },
@@ -86,4 +87,21 @@ export async function watchlist(el, ctx) {
       toast(`Alert set: ${al.dataset.alert} ${op} ${price}`);
     }
   });
+}
+
+
+/** Chart and key facts for any tracked ticker (also ones you do not own). */
+function tickerModal(x, history, ctx) {
+  const q = ctx.quotes[x.ticker] || {};
+  const trades = ctx.state.transactions.filter((t) => t.ticker === x.ticker);
+  const { el } = modal(`${esc(x.ticker)} <span class="muted">${esc(x.name)}</span>`, `
+    <div class="kpis compact">
+      ${kpi('Price', money(x.price, x.currency), pct(x.day), cls(x.day))}
+      ${kpi('1Y', `<span class="${cls(x.y1)}">${pct(x.y1)}</span>`)}
+      ${kpi('Div. yield', x.yield ? pct(x.yield, { sign: false }) : '—', x.payout ? `payout ${pct(x.payout, { sign: false, digits: 0 })}` : '')}
+      ${kpi('P/E', q.pe ? num(q.pe, 1) : '—', q.target_price ? `target ${money(q.target_price, x.currency)}` : '')}
+    </div>
+    <div class="stock-chart" id="wlChart"></div>
+    ${q.summary ? `<p class="small muted mt">${esc(q.summary)}${q.summary.length >= 700 ? '…' : ''}</p>` : ''}`, { wide: true });
+  stockChart($('#wlChart', el), { ticker: x.ticker, currency: x.currency, history, trades });
 }

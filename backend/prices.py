@@ -87,6 +87,28 @@ def build_history(df, divisor=1.0):
     }
 
 
+def build_ohlc(df, divisor=1.0):
+    """Daily open/high/low/close/volume for the stock chart. Kept split-adjusted (as Yahoo and
+    TradingView show them), unlike the close history used for valuation."""
+    out = {"dates": [], "o": [], "h": [], "l": [], "c": [], "v": []}
+    seen = set()
+    for idx, row in df.iterrows():
+        c = row.get("Close")
+        if c != c or c is None:  # NaN
+            continue
+        d = safe_strftime(idx)
+        if d in seen:
+            continue
+        seen.add(d)
+        out["dates"].append(d)
+        for k, col in (("o", "Open"), ("h", "High"), ("l", "Low"), ("c", "Close")):
+            v = row.get(col)
+            out[k].append(num(float(v) / divisor) if v == v and v is not None else num(float(c) / divisor))
+        vol = row.get("Volume")
+        out["v"].append(int(vol) if vol == vol and vol is not None else 0)
+    return out
+
+
 def fetch_ticker(ticker, start):
     """Return (quote_dict, history_dict) for one symbol. Raises on hard failure."""
     t = yf.Ticker(ticker)
@@ -110,6 +132,7 @@ def fetch_ticker(ticker, start):
     hist = build_history(df, divisor)
     hist["ticker"] = ticker
     hist["currency"] = currency
+    hist["_ohlc"] = build_ohlc(df, divisor)  # written to its own file by generate.py
 
     quote = {"ticker": ticker, "currency": currency, "market": detect_market(ticker)}
     for key, sources in QUOTE_FIELDS.items():

@@ -304,3 +304,7 @@ tr.current td { background: var(--accent-soft); }
   .tv-legend .tv-row:nth-child(n+5), .tv-legend .tv-ev:nth-child(n+7) { display: none; }
   .tv-toolbar .tv-btn { padding: 4px 6px; }
 }
+.stock-chart { margin: 6px 0 12px; }
+.tv-ohlc { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 0.78rem; color: var(--muted); }
+.tv-ohlc b { color: var(--text); font-variant-numeric: tabular-nums; }
+#wlT tbody tr { cursor: pointer; }
